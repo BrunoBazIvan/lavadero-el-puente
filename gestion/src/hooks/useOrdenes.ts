@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/auth/AuthProvider';
 import type {
@@ -13,6 +13,8 @@ import type {
   OrdenVista,
   Pago,
   ResumenPendientesRPC,
+  ServicioOrden,
+  TipoCliente,
 } from '@/types/database';
 
 export const clavesOrdenes = {
@@ -64,6 +66,71 @@ export function useListaOrdenes(busqueda: string, estado: EstadoOrden | 'todos')
       if (error) throw error;
       const filas = (data ?? []) as OrdenVista[];
       return estado === 'todos' ? filas : filas.filter((o) => o.estado === estado);
+    },
+  });
+}
+
+/** Filas por página del historial de admin. */
+export const POR_PAGINA = 25;
+
+export interface FiltrosHistorial {
+  busqueda: string;
+  /** 'todos' trae todo menos las anuladas, que tienen su filtro. */
+  estado: EstadoOrden | 'todos';
+  /** `aaaa-mm-dd`, día local de ingreso. Vacío = sin tope. */
+  desde: string;
+  hasta: string;
+  servicio: ServicioOrden | null;
+  tipoCliente: TipoCliente | null;
+  pago: 'debe' | 'pagado' | null;
+  orden: 'nuevas' | 'viejas';
+  pagina: number;
+}
+
+/**
+ * El archivo entero, para admin: todas las órdenes de cualquier fecha, con
+ * filtros y paginado en la base (`range` + `count`), no en el cliente.
+ *
+ * Va directo contra `v_ordenes`, no por `buscar()`: hace falta combinar la
+ * búsqueda con fechas, estado y página, y la RPC devuelve una lista cortada.
+ * La búsqueda es un `ilike` por referencia, nombre o teléfono — sin la
+ * tolerancia a errores de tipeo de `buscar()`, que el mostrador sigue usando.
+ */
+export function useHistorialOrdenes(f: FiltrosHistorial) {
+  return useQuery({
+    queryKey: ['ordenes', 'historial', f] as const,
+    placeholderData: keepPreviousData,
+    queryFn: async (): Promise<{ filas: OrdenVista[]; total: number }> => {
+      let q = supabase.from('v_ordenes').select('*', { count: 'exact' });
+
+      q = f.estado === 'todos' ? q.neq('estado', 'anulado') : q.eq('estado', f.estado);
+      if (f.desde) q = q.gte('fecha_ingreso', new Date(`${f.desde}T00:00:00`).toISOString());
+      if (f.hasta) {
+        const fin = new Date(`${f.hasta}T00:00:00`);
+        fin.setDate(fin.getDate() + 1);
+        q = q.lt('fecha_ingreso', fin.toISOString());
+      }
+      if (f.servicio) q = q.eq('servicio', f.servicio);
+      if (f.tipoCliente) q = q.eq('cliente_tipo', f.tipoCliente);
+      if (f.pago === 'debe') q = q.gt('saldo', 0);
+      if (f.pago === 'pagado') q = q.not('monto', 'is', null).eq('estado_pago', 'pagado');
+
+      // Fuera lo que rompe la sintaxis de `or()` de PostgREST.
+      const termino = f.busqueda.replace(/[,()*%\\]/g, ' ').trim();
+      if (termino.length >= 2) {
+        const digitos = termino.replace(/[\s-]/g, '');
+        const telefono = /^\d+$/.test(digitos) ? digitos : termino;
+        q = q.or(
+          `ref.ilike.%${termino}%,cliente_nombre.ilike.%${termino}%,cliente_telefono.ilike.%${telefono}%`,
+        );
+      }
+
+      const inicio = (f.pagina - 1) * POR_PAGINA;
+      const { data, error, count } = await q
+        .order('fecha_ingreso', { ascending: f.orden === 'viejas' })
+        .range(inicio, inicio + POR_PAGINA - 1);
+      if (error) throw error;
+      return { filas: (data ?? []) as OrdenVista[], total: count ?? 0 };
     },
   });
 }
