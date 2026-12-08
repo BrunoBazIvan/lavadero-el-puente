@@ -646,6 +646,13 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactN
   );
 }
 
+/**
+ * Ficha del lavadero en Google Maps (horarios y opiniones). Es el respaldo
+ * cuando `configuracion.link_google` está vacío: el aviso de "pronto" lleva
+ * el link siempre. El id es el mismo de `mapsEmbedUrl` en `lib/config.ts`.
+ */
+const FICHA_GOOGLE = 'https://maps.google.com/?cid=9294558642160807231';
+
 /** Mensaje pre-armado de WhatsApp, distinto según el estado de la orden. */
 function armarMensaje(
   orden: OrdenCompleta,
@@ -657,8 +664,8 @@ function armarMensaje(
 
   if (orden.estado === 'listo') {
     const cuanto = orden.saldo > 0 ? ` Son ${moneda(orden.saldo)}.` : '';
-    const horarios = linkGoogle?.trim() ? ` Nuestros horarios: ${linkGoogle.trim()}` : '';
-    return `Hola ${nombre}! Cómo estás? Te escribimos de ${casa}. Tu pedido ${orden.ref} ya está pronto para retirar.${cuanto}${horarios} Te esperamos, saludos`;
+    const ficha = linkGoogle?.trim() || FICHA_GOOGLE;
+    return `Hola ${nombre}! Cómo estás? Te escribimos de ${casa}. Tu pedido ${orden.ref} ya está pronto para retirar.${cuanto} Acá podés ver nuestros horarios y, si te gustó el servicio, dejarnos una reseña: ${ficha} Te esperamos, saludos`;
   }
 
   return `Hola ${nombre}! Cómo estás? Te escribimos de ${casa} por tu pedido ${orden.ref}.`;

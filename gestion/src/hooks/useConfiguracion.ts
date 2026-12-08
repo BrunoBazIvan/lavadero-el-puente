@@ -16,7 +16,7 @@ const POR_DEFECTO: Configuracion = {
     'Guardamos las prendas 7 días desde que te avisamos que están listas. Pasado ese plazo el lavadero no se hace responsable.',
   dias_entrega_default: '1',
   ancho_ticket_mm: '80',
-  // Ficha de Google Maps del lavadero, para el WhatsApp de "listo". Vacío, no va.
+  // Ficha de Google Maps del lavadero, para el WhatsApp de "listo". Vacío, va FICHA_GOOGLE (OrdenDetalle).
   link_google: '',
   // Precio por m² de las alfombras (sección Tapizados). Se guarda en cada
   // alfombra al terminarla, así que cambiarlo no toca las ya cobradas.

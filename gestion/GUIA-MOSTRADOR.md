@@ -130,7 +130,8 @@ cuánto sale esa orden, ya pesada. Sin monto no la deja marcar lista, justamente
 porque es el único momento tranquilo para ponerle precio.
 
 El botón de **WhatsApp** —al lado del verde— arma solo el mensaje avisándole al
-cliente que puede venir, y le dice cuánto tiene que traer.
+cliente que puede venir, le dice cuánto tiene que traer y le manda el link de
+Google con los horarios, por si nos quiere dejar una reseña.
 
 Si te equivocaste con el precio, en el panel **Cobro** tenés **Corregir el
 monto**, mientras la orden no esté entregada.
